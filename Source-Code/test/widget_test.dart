@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Confirm password'), findsOneWidget);
   });
 
-  testWidgets('Preview tab opens ATS & Keyword Checker with custom keywords', (tester) async {
+  testWidgets('Preview opens Edit Resume screen for header & section order', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
@@ -32,14 +32,12 @@ void main() {
     await tester.tap(find.text('Preview'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Resume Preview'), findsOneWidget);
-    expect(find.text('Live Resume'), findsOneWidget);
-
-    await tester.tap(find.textContaining('ATS ('));
+    expect(find.text('Edit resume'), findsOneWidget);
+    await tester.tap(find.text('Edit resume'));
     await tester.pumpAndSettle();
 
-    expect(find.text('ATS Audit Checklist'), findsOneWidget);
-    expect(find.text('Job Description Keyword Match'), findsOneWidget);
-    expect(find.text('Extra target keywords (optional)'), findsOneWidget);
+    expect(find.text('Edit Resume'), findsOneWidget);
+    expect(find.text('Header & Contact Details'), findsOneWidget);
+    expect(find.text('Section Order & Visibility'), findsOneWidget);
   });
 }

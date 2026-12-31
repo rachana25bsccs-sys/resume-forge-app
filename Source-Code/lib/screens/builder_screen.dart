@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'ai_suggestions_screen.dart';
 import 'education_screen.dart';
 import 'experience_screen.dart';
 import 'objective_screen.dart';
@@ -14,7 +15,7 @@ class BuilderScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return DefaultTabController(
-      length: 5,
+      length: 6,
       child: Scaffold(
         appBar: AppBar(
           title: const Text(
@@ -48,6 +49,10 @@ class BuilderScreen extends StatelessWidget {
                 icon: Icon(Icons.auto_awesome_outlined, size: 20),
                 text: 'Objective',
               ),
+              Tab(
+                icon: Icon(Icons.psychology_outlined, size: 20),
+                text: 'AI Coach',
+              ),
             ],
           ),
         ),
@@ -58,6 +63,7 @@ class BuilderScreen extends StatelessWidget {
             ExperienceScreen(embedded: true),
             ProjectsScreen(embedded: true),
             ObjectiveScreen(embedded: true),
+            AiSuggestionsScreen(embedded: true),
           ],
         ),
       ),

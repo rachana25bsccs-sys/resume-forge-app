@@ -10,6 +10,7 @@ import '../models/project_entry.dart';
 import '../models/resume_template.dart';
 import '../models/skill_entry.dart';
 import 'ats_checker_screen.dart';
+import 'resume_editor_screen.dart';
 
 class PreviewScreen extends StatefulWidget {
   const PreviewScreen({
@@ -33,6 +34,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
   static const _prefUserName = 'rf_user_name';
   static const _prefUserEmail = 'rf_user_email';
   static const _prefUserRole = 'rf_user_role';
+  static const _prefUserPhone = 'rf_user_phone';
+  static const _prefUserLocation = 'rf_user_location';
+  static const _prefUserLink = 'rf_user_link';
+  static const _prefSections = 'rf_resume_sections';
   static const _prefObjective = 'rf_career_objective';
   static const _prefEducation = 'rf_education_entries';
   static const _prefSkills = 'rf_skill_entries';
@@ -45,8 +50,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
   String _name = '';
   String _email = '';
   String _role = '';
+  String _phone = '';
+  String _location = '';
+  String _portfolioLink = '';
   String _objective = '';
   String _templateId = ResumeTemplate.catalog.first.id;
+  List<ResumeSectionConfig> _sections = List.of(ResumeSectionConfig.defaults);
   List<EducationEntry> _education = [];
   List<SkillEntry> _skills = [];
   List<ExperienceEntry> _experience = [];
@@ -75,8 +84,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final name = prefs.getString(_prefUserName) ?? '';
     final email = prefs.getString(_prefUserEmail) ?? '';
     final role = prefs.getString(_prefUserRole) ?? '';
+    final phone = prefs.getString(_prefUserPhone) ?? '';
+    final location = prefs.getString(_prefUserLocation) ?? '';
+    final portfolioLink = prefs.getString(_prefUserLink) ?? '';
     final objective = prefs.getString(_prefObjective) ?? '';
     final templateId = prefs.getString(_prefTemplate) ?? ResumeTemplate.catalog.first.id;
+    final sections = _decodeList(prefs.getString(_prefSections), ResumeSectionConfig.fromJson);
 
     final education = _decodeList(prefs.getString(_prefEducation), EducationEntry.fromJson);
     final skills = _decodeList(prefs.getString(_prefSkills), SkillEntry.fromJson);
@@ -88,8 +101,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
       _name = name;
       _email = email;
       _role = role;
+      _phone = phone;
+      _location = location;
+      _portfolioLink = portfolioLink;
       _objective = objective;
       _templateId = templateId;
+      _sections = sections.isNotEmpty ? sections : List.of(ResumeSectionConfig.defaults);
       _education = education;
       _skills = skills;
       _experience = experience;
@@ -217,6 +234,20 @@ class _PreviewScreenState extends State<PreviewScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  builder: (_) => ResumeEditorScreen(
+                    onSaved: _loadResumeData,
+                  ),
+                ),
+              );
+              if (mounted) _loadResumeData();
+            },
+            tooltip: 'Edit resume header & sections',
+            icon: const Icon(Icons.edit_note_rounded),
+          ),
+          IconButton(
             onPressed: _loadResumeData,
             tooltip: 'Refresh preview',
             icon: const Icon(Icons.refresh_rounded),
@@ -259,6 +290,10 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     name: (_name.isEmpty || _name == 'Guest') ? 'Your Name' : _name,
                     email: _email.isEmpty ? 'you@example.com' : _email,
                     role: _role.isEmpty ? 'Target Role' : _role,
+                    phone: _phone,
+                    location: _location,
+                    portfolioLink: _portfolioLink,
+                    sections: _sections,
                     objective: _objective,
                     education: _education,
                     skills: _skills,
@@ -268,22 +303,29 @@ class _PreviewScreenState extends State<PreviewScreen> {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      if (widget.onOpenBuilder != null) ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: widget.onOpenBuilder,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<bool>(
+                                builder: (_) => ResumeEditorScreen(
+                                  onSaved: _loadResumeData,
+                                ),
                               ),
+                            );
+                            if (mounted) _loadResumeData();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('Edit sections'),
                           ),
+                          icon: const Icon(Icons.tune_rounded, size: 18),
+                          label: const Text('Edit resume'),
                         ),
-                        const SizedBox(width: 10),
-                      ],
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: _copyPlainTextResume,
@@ -366,6 +408,10 @@ class _ResumePaperSheet extends StatelessWidget {
     required this.name,
     required this.email,
     required this.role,
+    required this.phone,
+    required this.location,
+    required this.portfolioLink,
+    required this.sections,
     required this.objective,
     required this.education,
     required this.skills,
@@ -377,11 +423,23 @@ class _ResumePaperSheet extends StatelessWidget {
   final String name;
   final String email;
   final String role;
+  final String phone;
+  final String location;
+  final String portfolioLink;
+  final List<ResumeSectionConfig> sections;
   final String objective;
   final List<EducationEntry> education;
   final List<SkillEntry> skills;
   final List<ExperienceEntry> experience;
   final List<ProjectEntry> projects;
+
+  String get _contactLine => [
+        role,
+        email,
+        if (phone.isNotEmpty) phone,
+        if (location.isNotEmpty) location,
+        if (portfolioLink.isNotEmpty) portfolioLink,
+      ].join('  •  ');
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +511,7 @@ class _ResumePaperSheet extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '$role  •  $email',
+              _contactLine,
               style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 11),
             ),
           ],
@@ -476,7 +534,7 @@ class _ResumePaperSheet extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            '$role • $email',
+            _contactLine,
             textAlign: TextAlign.center,
             style: const TextStyle(color: Color(0xFF475569), fontSize: 11),
           ),
@@ -502,7 +560,7 @@ class _ResumePaperSheet extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '$role  •  $email',
+          _contactLine,
           style: const TextStyle(color: Color(0xFF475569), fontSize: 11),
         ),
         const SizedBox(height: 8),
@@ -587,15 +645,17 @@ class _ResumePaperSheet extends StatelessWidget {
   }
 
   Widget _buildSingleFlow(Color p, Color a) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (objective.isNotEmpty) ...[
+    final blocks = <Widget>[];
+    for (final section in sections) {
+      if (!section.visible) continue;
+      if (section.id == 'objective' && objective.isNotEmpty) {
+        blocks.addAll([
           _SectionHeading('CAREER OBJECTIVE', p),
           Text(objective, style: const TextStyle(fontSize: 11)),
           const SizedBox(height: 12),
-        ],
-        if (skills.isNotEmpty) ...[
+        ]);
+      } else if (section.id == 'skills' && skills.isNotEmpty) {
+        blocks.addAll([
           _SectionHeading('SKILLS', p),
           Wrap(
             spacing: 6,
@@ -616,18 +676,21 @@ class _ResumePaperSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-        ],
-        if (experience.isNotEmpty) ...[
-          _SectionHeading('WORK EXPERIENCE', p),
-          for (final x in experience) _ExperienceBlock(entry: x, accent: a),
-        ],
-        if (projects.isNotEmpty) ...[
-          _SectionHeading('PROJECTS', p),
-          for (final pr in projects) _ProjectBlock(entry: pr, accent: a),
-        ],
-        if (education.isNotEmpty) ...[
-          _SectionHeading('EDUCATION', p),
-          for (final e in education)
+        ]);
+      } else if (section.id == 'experience' && experience.isNotEmpty) {
+        blocks.add(_SectionHeading('WORK EXPERIENCE', p));
+        for (final x in experience) {
+          blocks.add(_ExperienceBlock(entry: x, accent: a));
+        }
+      } else if (section.id == 'projects' && projects.isNotEmpty) {
+        blocks.add(_SectionHeading('PROJECTS', p));
+        for (final pr in projects) {
+          blocks.add(_ProjectBlock(entry: pr, accent: a));
+        }
+      } else if (section.id == 'education' && education.isNotEmpty) {
+        blocks.add(_SectionHeading('EDUCATION', p));
+        for (final e in education) {
+          blocks.add(
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
@@ -665,8 +728,14 @@ class _ResumePaperSheet extends StatelessWidget {
                 ],
               ),
             ),
-        ],
-      ],
+          );
+        }
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: blocks,
     );
   }
 }
