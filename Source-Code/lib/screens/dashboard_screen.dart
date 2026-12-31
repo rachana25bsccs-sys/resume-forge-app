@@ -42,6 +42,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onOpenGuide,
     required this.onToggleTheme,
     required this.isDarkMode,
+    this.onOpenAtsCheck,
     this.onOpenTemplates,
     this.onSignOut,
     this.userName,
@@ -53,6 +54,7 @@ class DashboardScreen extends StatelessWidget {
   final VoidCallback onOpenResumes;
   final VoidCallback onOpenGuide;
   final VoidCallback onToggleTheme;
+  final VoidCallback? onOpenAtsCheck;
   final ValueChanged<BuildContext>? onOpenTemplates;
   final VoidCallback? onSignOut;
   final String? userName;
@@ -161,7 +163,7 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 12),
           _QuickActionsGrid(
             onNewResume: onCreateResume,
-            onAtsCheck: () => _showComingSoon(context, 'ATS readiness check'),
+            onAtsCheck: onOpenAtsCheck ?? () => _showComingSoon(context, 'ATS readiness check'),
             onTemplates: () {
               if (onOpenTemplates != null) {
                 onOpenTemplates!(context);

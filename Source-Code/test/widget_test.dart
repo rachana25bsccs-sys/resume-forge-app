@@ -22,19 +22,24 @@ void main() {
     expect(find.text('Confirm password'), findsOneWidget);
   });
 
-  testWidgets('Templates tab displays 18 designs across 8 layouts', (tester) async {
+  testWidgets('Preview tab shows Live Resume and ATS Keyword Matcher', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Templates').last);
+    await tester.tap(find.text('Preview'));
     await tester.pumpAndSettle();
 
-    expect(find.text('18 Designs • 8 Layouts'), findsOneWidget);
-    expect(find.text('Executive Classic'), findsOneWidget);
-    expect(find.text('Chrono Timeline'), findsOneWidget);
-    expect(find.text('Editorial Serif'), findsOneWidget);
+    expect(find.text('Resume Preview'), findsOneWidget);
+    expect(find.text('Live Resume'), findsOneWidget);
+    expect(find.text('Copy text'), findsOneWidget);
+
+    await tester.tap(find.textContaining('ATS ('));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ATS Audit Checklist'), findsOneWidget);
+    expect(find.text('Job Description Keyword Match'), findsOneWidget);
   });
 }

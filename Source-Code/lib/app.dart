@@ -6,6 +6,7 @@ import 'screens/builder_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/resume_preview_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/templates_screen.dart';
 import 'theme/app_theme.dart';
@@ -26,6 +27,8 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
 
   ThemeMode _themeMode = ThemeMode.system;
   int _selectedIndex = 0;
+  int _previewRefreshTick = 0;
+  int _previewInitialSubTab = 0;
   bool _isAuthenticated = false;
   String? _userName;
   String _selectedTemplateId = ResumeTemplate.catalog.first.id;
@@ -111,6 +114,14 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     setState(() => _selectedIndex = 2);
   }
 
+  void _handleOpenPreview({int subTab = 0}) {
+    setState(() {
+      _previewInitialSubTab = subTab;
+      _previewRefreshTick++;
+      _selectedIndex = 3;
+    });
+  }
+
   void _handleContinueAsGuest() {
     setState(() {
       _isAuthenticated = true;
@@ -153,8 +164,9 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     final destinations = <Widget>[
       DashboardScreen(
         onCreateResume: () => setState(() => _selectedIndex = 1),
-        onOpenResumes: () => setState(() => _selectedIndex = 2),
-        onOpenGuide: () => setState(() => _selectedIndex = 3),
+        onOpenResumes: () => _handleOpenPreview(subTab: 0),
+        onOpenAtsCheck: () => _handleOpenPreview(subTab: 1),
+        onOpenGuide: () => setState(() => _selectedIndex = 4),
         onOpenTemplates: _handleOpenTemplates,
         onToggleTheme: () => _toggleTheme(context),
         onSignOut: _handleSignOut,
@@ -167,9 +179,20 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
       TemplatesScreen(
         embedded: true,
         onTemplateSelected: (template) {
-          setState(() => _selectedTemplateId = template.id);
+          setState(() {
+            _selectedTemplateId = template.id;
+            _previewRefreshTick++;
+          });
         },
         onStartEditing: () => setState(() => _selectedIndex = 1),
+      ),
+      PreviewScreen(
+        refreshTrigger: _previewRefreshTick,
+        initialSubTab: _previewInitialSubTab,
+        onOpenBuilder: () => setState(() => _selectedIndex = 1),
+        onTemplateChanged: (template) {
+          setState(() => _selectedTemplateId = template.id);
+        },
       ),
       const GuideScreen(),
     ];
@@ -185,7 +208,12 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
               body: IndexedStack(index: _selectedIndex, children: destinations),
               bottomNavigationBar: NavigationBar(
                 selectedIndex: _selectedIndex,
-                onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+                onDestinationSelected: (index) => setState(() {
+                  _selectedIndex = index;
+                  if (index == 3) {
+                    _previewRefreshTick++;
+                  }
+                }),
                 destinations: const [
                   NavigationDestination(
                     icon: Icon(Icons.home_outlined),
@@ -201,6 +229,11 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
                     icon: Icon(Icons.layers_outlined),
                     selectedIcon: Icon(Icons.layers),
                     label: 'Templates',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.visibility_outlined),
+                    selectedIcon: Icon(Icons.visibility),
+                    label: 'Preview',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.menu_book_outlined),
