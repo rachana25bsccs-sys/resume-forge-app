@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Confirm password'), findsOneWidget);
   });
 
-  testWidgets('Preview includes Edit resume and Download PDF actions', (tester) async {
+  testWidgets('Preview supports Save resume, Edit resume, and Download PDF', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
@@ -33,12 +33,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Edit resume'), findsOneWidget);
+    expect(find.text('Save resume'), findsOneWidget);
     expect(find.text('Download PDF'), findsOneWidget);
 
-    await tester.tap(find.text('Edit resume'));
+    await tester.tap(find.text('Save resume'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Header & Contact Details'), findsOneWidget);
-    expect(find.text('Section Order & Visibility'), findsOneWidget);
+    expect(find.text('Save resume version'), findsOneWidget);
   });
 }

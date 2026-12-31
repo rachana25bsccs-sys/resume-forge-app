@@ -8,11 +8,13 @@ import '../models/education_entry.dart';
 import '../models/experience_entry.dart';
 import '../models/project_entry.dart';
 import '../models/resume_template.dart';
+import '../models/saved_resume.dart';
 import '../models/skill_entry.dart';
 import '../services/pdf_saver.dart';
 import '../services/resume_pdf_service.dart';
 import 'ats_checker_screen.dart';
 import 'resume_editor_screen.dart';
+import 'saved_resumes_screen.dart';
 
 class PreviewScreen extends StatefulWidget {
   const PreviewScreen({
@@ -213,6 +215,88 @@ class _PreviewScreenState extends State<PreviewScreen> {
     _showSnack('Copied plain-text resume to clipboard.');
   }
 
+  Future<void> _saveCurrentResume() async {
+    final defaultTitle = _role.trim().isNotEmpty
+        ? '$_role Resume'
+        : ((_name.trim().isNotEmpty && _name != 'Guest') ? '$_name Resume' : 'My Resume');
+    final titleController = TextEditingController(text: defaultTitle);
+
+    final chosenTitle = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Save resume version'),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: 'Resume name',
+            hintText: 'e.g. Flutter Developer v1',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(titleController.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+
+    if (chosenTitle == null || chosenTitle.isEmpty) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('rf_saved_resumes');
+    final list = <SavedResume>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        list.addAll(decoded.whereType<Map<String, dynamic>>().map(SavedResume.fromJson));
+      } catch (_) {}
+    }
+
+    final entry = SavedResume(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: chosenTitle,
+      updatedAtIso: DateTime.now().toIso8601String(),
+      templateId: _templateId,
+      atsScore: _computeQuickAtsScore(),
+      snapshot: {
+        'name': _name,
+        'role': _role,
+        'email': _email,
+        'phone': _phone,
+        'location': _location,
+        'portfolioLink': _portfolioLink,
+        'objective': _objective,
+        'sections': jsonEncode(_sections.map((s) => s.toJson()).toList()),
+        'education': jsonEncode(_education.map((e) => e.toJson()).toList()),
+        'skills': jsonEncode(_skills.map((s) => s.toJson()).toList()),
+        'experience': jsonEncode(_experience.map((e) => e.toJson()).toList()),
+        'projects': jsonEncode(_projects.map((p) => p.toJson()).toList()),
+      },
+    );
+
+    list.insert(0, entry);
+    await prefs.setString('rf_saved_resumes', jsonEncode(list.map((e) => e.toJson()).toList()));
+    if (!mounted) return;
+    _showSnack('Saved "$chosenTitle" (${list.length} total).');
+  }
+
+  Future<void> _openSavedResumes() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => SavedResumesScreen(onResumeLoaded: _loadResumeData),
+      ),
+    );
+    if (mounted) _loadResumeData();
+  }
+
   Future<void> _downloadPdf() async {
     final activeTemplate = ResumeTemplate.byId(_templateId);
     final pdfBytes = ResumePdfService.buildResumePdf(
@@ -287,9 +371,14 @@ class _PreviewScreenState extends State<PreviewScreen> {
             icon: const Icon(Icons.refresh_rounded),
           ),
           IconButton(
-            onPressed: _copyPlainTextResume,
-            tooltip: 'Copy plain-text resume',
-            icon: const Icon(Icons.copy_all_rounded),
+            onPressed: _openSavedResumes,
+            tooltip: 'Saved resumes',
+            icon: const Icon(Icons.folder_outlined),
+          ),
+          IconButton(
+            onPressed: _saveCurrentResume,
+            tooltip: 'Save resume version',
+            icon: const Icon(Icons.bookmark_add_outlined),
           ),
           IconButton(
             onPressed: _downloadPdf,
@@ -381,19 +470,42 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: _downloadPdf,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: _saveCurrentResume,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.bookmark_add_outlined, size: 20),
+                          label: const Text(
+                            'Save resume',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       ),
-                    ),
-                    icon: const Icon(Icons.download_rounded, size: 20),
-                    label: const Text(
-                      'Download PDF',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _downloadPdf,
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.download_rounded, size: 20),
+                          label: const Text(
+                            'Download PDF',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ] else ...[
                   AtsCheckerScreen(
