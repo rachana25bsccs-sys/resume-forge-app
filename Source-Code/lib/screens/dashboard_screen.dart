@@ -171,7 +171,7 @@ class DashboardScreen extends StatelessWidget {
                 _showComingSoon(context, 'Full template picker');
               }
             },
-            onExportPdf: () => _showComingSoon(context, 'PDF export'),
+            onExportPdf: onOpenResumes,
           ),
           const SizedBox(height: 26),
           Row(

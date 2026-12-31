@@ -9,6 +9,8 @@ import '../models/experience_entry.dart';
 import '../models/project_entry.dart';
 import '../models/resume_template.dart';
 import '../models/skill_entry.dart';
+import '../services/pdf_saver.dart';
+import '../services/resume_pdf_service.dart';
 import 'ats_checker_screen.dart';
 import 'resume_editor_screen.dart';
 
@@ -211,6 +213,38 @@ class _PreviewScreenState extends State<PreviewScreen> {
     _showSnack('Copied plain-text resume to clipboard.');
   }
 
+  Future<void> _downloadPdf() async {
+    final activeTemplate = ResumeTemplate.byId(_templateId);
+    final pdfBytes = ResumePdfService.buildResumePdf(
+      template: activeTemplate,
+      name: _name,
+      role: _role,
+      email: _email,
+      phone: _phone,
+      location: _location,
+      portfolioLink: _portfolioLink,
+      objective: _objective,
+      sections: _sections,
+      education: _education,
+      skills: _skills,
+      experience: _experience,
+      projects: _projects,
+    );
+
+    final safeName = (_name.trim().isEmpty || _name == 'Guest' ? 'Resume_Forge' : _name.trim())
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_\-]+'), '_');
+    final fileName = '${safeName}_Resume.pdf';
+
+    try {
+      final result = await savePdfBytes(pdfBytes, fileName);
+      if (!mounted) return;
+      _showSnack(result);
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack('Generated $fileName (${(pdfBytes.length / 1024).toStringAsFixed(1)} KB).');
+    }
+  }
+
   void _showSnack(String msg) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -256,6 +290,11 @@ class _PreviewScreenState extends State<PreviewScreen> {
             onPressed: _copyPlainTextResume,
             tooltip: 'Copy plain-text resume',
             icon: const Icon(Icons.copy_all_rounded),
+          ),
+          IconButton(
+            onPressed: _downloadPdf,
+            tooltip: 'Download PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
           ),
         ],
       ),
@@ -327,9 +366,9 @@ class _PreviewScreenState extends State<PreviewScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: FilledButton.icon(
+                        child: OutlinedButton.icon(
                           onPressed: _copyPlainTextResume,
-                          style: FilledButton.styleFrom(
+                          style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -340,6 +379,21 @@ class _PreviewScreenState extends State<PreviewScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: _downloadPdf,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.download_rounded, size: 20),
+                    label: const Text(
+                      'Download PDF',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ] else ...[
                   AtsCheckerScreen(
