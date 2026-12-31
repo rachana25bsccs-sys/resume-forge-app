@@ -42,12 +42,16 @@ class DashboardScreen extends StatelessWidget {
     required this.onOpenGuide,
     required this.onToggleTheme,
     required this.isDarkMode,
+    this.onSignOut,
+    this.userName,
   });
 
   final VoidCallback onCreateResume;
   final VoidCallback onOpenResumes;
   final VoidCallback onOpenGuide;
   final VoidCallback onToggleTheme;
+  final VoidCallback? onSignOut;
+  final String? userName;
   final bool isDarkMode;
 
   static const _templates = <_TemplatePreview>[
@@ -120,7 +124,12 @@ class DashboardScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
-          _HeaderBar(isDarkMode: isDarkMode, onToggleTheme: onToggleTheme),
+          _HeaderBar(
+            isDarkMode: isDarkMode,
+            onToggleTheme: onToggleTheme,
+            onSignOut: onSignOut,
+            userName: userName,
+          ),
           const SizedBox(height: 18),
           _HeroCard(
             onCreateResume: onCreateResume,
@@ -271,15 +280,22 @@ class _HeaderBar extends StatelessWidget {
   const _HeaderBar({
     required this.isDarkMode,
     required this.onToggleTheme,
+    this.onSignOut,
+    this.userName,
   });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
+  final VoidCallback? onSignOut;
+  final String? userName;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final subtitle = (userName != null && userName!.trim().isNotEmpty)
+        ? 'Welcome, ${userName!.trim()}'
+        : 'Craft job-ready resumes offline';
 
     return Row(
       children: [
@@ -309,7 +325,9 @@ class _HeaderBar extends StatelessWidget {
                 ),
               ),
               Text(
-                'Craft job-ready resumes offline',
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
@@ -320,6 +338,14 @@ class _HeaderBar extends StatelessWidget {
           tooltip: isDarkMode ? 'Switch to light mode' : 'Switch to dark mode',
           icon: Icon(isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
         ),
+        if (onSignOut != null) ...[
+          const SizedBox(width: 6),
+          IconButton.filledTonal(
+            onPressed: onSignOut,
+            tooltip: 'Sign out',
+            icon: const Icon(Icons.logout_rounded),
+          ),
+        ],
       ],
     );
   }
