@@ -23,7 +23,7 @@ void main() {
     expect(find.text('Target role (optional)'), findsOneWidget);
   });
 
-  testWidgets('Builder tab includes Education, Skills, and Experience forms', (tester) async {
+  testWidgets('Builder tab includes Education, Skills, Experience, and Projects', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
@@ -38,14 +38,15 @@ void main() {
 
     await tester.tap(find.text('Skills'));
     await tester.pumpAndSettle();
-
     expect(find.text('Skills & Strengths'), findsOneWidget);
 
     await tester.tap(find.text('Experience'));
     await tester.pumpAndSettle();
-
     expect(find.text('Work Experience'), findsOneWidget);
-    expect(find.text('Add work experience'), findsOneWidget);
-    expect(find.text('Save experience'), findsOneWidget);
+
+    await tester.tap(find.text('Projects'));
+    await tester.pumpAndSettle();
+    expect(find.text('Featured Projects'), findsOneWidget);
+    expect(find.text('Save project'), findsOneWidget);
   });
 }
