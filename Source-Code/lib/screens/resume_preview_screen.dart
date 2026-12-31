@@ -9,6 +9,7 @@ import '../models/experience_entry.dart';
 import '../models/project_entry.dart';
 import '../models/resume_template.dart';
 import '../models/skill_entry.dart';
+import 'ats_checker_screen.dart';
 
 class _AtsCheckItem {
   const _AtsCheckItem({
@@ -487,7 +488,12 @@ class _PreviewScreenState extends State<PreviewScreen> {
                     ],
                   ),
                 ] else ...[
-                  _buildAtsTab(atsScore, atsChecks, activeTemplate, theme, colors),
+                  AtsCheckerScreen(
+                    embedded: true,
+                    refreshTrigger: widget.refreshTrigger,
+                    onSkillsUpdated: _loadResumeData,
+                    onOpenBuilder: widget.onOpenBuilder,
+                  ),
                 ],
               ],
             ),
