@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'education_screen.dart';
 import 'experience_screen.dart';
+import 'objective_screen.dart';
 import 'projects_screen.dart';
 import 'skills_screen.dart';
 
@@ -13,7 +14,7 @@ class BuilderScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text(
@@ -43,6 +44,10 @@ class BuilderScreen extends StatelessWidget {
                 icon: Icon(Icons.rocket_launch_outlined, size: 20),
                 text: 'Projects',
               ),
+              Tab(
+                icon: Icon(Icons.auto_awesome_outlined, size: 20),
+                text: 'Objective',
+              ),
             ],
           ),
         ),
@@ -52,6 +57,7 @@ class BuilderScreen extends StatelessWidget {
             SkillsScreen(embedded: true),
             ExperienceScreen(embedded: true),
             ProjectsScreen(embedded: true),
+            ObjectiveScreen(embedded: true),
           ],
         ),
       ),
