@@ -22,19 +22,19 @@ void main() {
     expect(find.text('Confirm password'), findsOneWidget);
   });
 
-  testWidgets('Homepage opens 10-template gallery and selects a template', (tester) async {
+  testWidgets('Templates tab displays 18 designs across 8 layouts', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Browse all 10'));
+    await tester.tap(find.text('Templates').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Resume Templates'), findsOneWidget);
-    expect(find.text('10 ATS-Friendly Templates'), findsOneWidget);
+    expect(find.text('18 Designs • 8 Layouts'), findsOneWidget);
     expect(find.text('Executive Classic'), findsOneWidget);
-    expect(find.text('Modern Tech'), findsOneWidget);
+    expect(find.text('Chrono Timeline'), findsOneWidget);
+    expect(find.text('Editorial Serif'), findsOneWidget);
   });
 }

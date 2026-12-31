@@ -46,7 +46,7 @@ class DashboardScreen extends StatelessWidget {
     this.onSignOut,
     this.userName,
     this.activeTemplateName = 'Executive Classic',
-    this.templateCount = 10,
+    this.templateCount = 18,
   });
 
   final VoidCallback onCreateResume;

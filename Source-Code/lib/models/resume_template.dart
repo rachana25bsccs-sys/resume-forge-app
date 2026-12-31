@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 enum TemplateLayout {
   singleColumn,
   sidebarLeft,
+  sidebarRight,
   splitHeader,
   accentTop,
   compactGrid,
+  timeline,
+  editorial,
 }
 
 class ResumeTemplate {
@@ -20,6 +23,7 @@ class ResumeTemplate {
     required this.pageHint,
     required this.description,
     required this.bestFor,
+    this.badge = '',
   });
 
   final String id;
@@ -32,6 +36,18 @@ class ResumeTemplate {
   final String pageHint;
   final String description;
   final String bestFor;
+  final String badge;
+
+  String get layoutLabel => switch (layout) {
+        TemplateLayout.singleColumn => 'Single Column',
+        TemplateLayout.sidebarLeft => 'Left Sidebar',
+        TemplateLayout.sidebarRight => 'Right Sidebar',
+        TemplateLayout.splitHeader => 'Split Header',
+        TemplateLayout.accentTop => 'Accent Top Bar',
+        TemplateLayout.compactGrid => 'Compact Grid',
+        TemplateLayout.timeline => 'Timeline Flow',
+        TemplateLayout.editorial => 'Centered Editorial',
+      };
 
   static const List<String> categories = <String>[
     'All',
@@ -41,6 +57,7 @@ class ResumeTemplate {
     'Creative',
     'Executive',
     'Academic',
+    'Timeline',
   ];
 
   static const List<ResumeTemplate> catalog = <ResumeTemplate>[
@@ -53,8 +70,9 @@ class ResumeTemplate {
       accentColor: Color(0xFF2563EB),
       atsScore: 97,
       pageHint: '1–2 Pages',
-      description: 'Crisp single-column hierarchy built for senior clarity and maximum ATS parsing.',
+      description: 'Crisp single-column hierarchy built for senior clarity and top ATS parsing.',
       bestFor: 'Managers, Analysts, Consultants',
+      badge: 'Popular',
     ),
     ResumeTemplate(
       id: 'modern_tech',
@@ -67,6 +85,7 @@ class ResumeTemplate {
       pageHint: '1 Page',
       description: 'Balanced two-column layout spotlighting skills, tools, and engineering projects.',
       bestFor: 'Software Engineers, Mobile Devs',
+      badge: 'Popular',
     ),
     ResumeTemplate(
       id: 'clean_minimal',
@@ -77,8 +96,48 @@ class ResumeTemplate {
       accentColor: Color(0xFF64748B),
       atsScore: 98,
       pageHint: '1 Page',
-      description: 'Generous whitespace and restrained dividers that keep every metric effortless to scan.',
+      description: 'Generous whitespace and restrained rules keeping every metric effortless to scan.',
       bestFor: 'Freshers, Interns, General Roles',
+      badge: 'ATS Best',
+    ),
+    ResumeTemplate(
+      id: 'chrono_timeline',
+      name: 'Chrono Timeline',
+      category: 'Timeline',
+      layout: TemplateLayout.timeline,
+      primaryColor: Color(0xFF0284C7),
+      accentColor: Color(0xFF38BDF8),
+      atsScore: 92,
+      pageHint: '1 Page',
+      description: 'Vertical milestone spine mapping career growth, internships, and degree progression.',
+      bestFor: 'Product, Engineers, Career Growth',
+      badge: 'New',
+    ),
+    ResumeTemplate(
+      id: 'editorial_serif',
+      name: 'Editorial Serif',
+      category: 'Minimal',
+      layout: TemplateLayout.editorial,
+      primaryColor: Color(0xFF18181B),
+      accentColor: Color(0xFF71717A),
+      atsScore: 97,
+      pageHint: '1–2 Pages',
+      description: 'Centered masthead and razor-thin rules evoking a crisp print magazine resume.',
+      bestFor: 'Writers, Legal, Strategy, Editorial',
+      badge: 'New',
+    ),
+    ResumeTemplate(
+      id: 'right_rail_pro',
+      name: 'Right Rail Pro',
+      category: 'Modern',
+      layout: TemplateLayout.sidebarRight,
+      primaryColor: Color(0xFF1D4ED8),
+      accentColor: Color(0xFF60A5FA),
+      atsScore: 92,
+      pageHint: '1 Page',
+      description: 'Leads with experience on the left while tucking skills and contact neatly on the right.',
+      bestFor: 'Full-Stack, Data Science, Cloud',
+      badge: 'New',
     ),
     ResumeTemplate(
       id: 'forge_amber',
@@ -89,7 +148,7 @@ class ResumeTemplate {
       accentColor: Color(0xFFF59E0B),
       atsScore: 89,
       pageHint: '1 Page',
-      description: 'Warm accent sidebar adding personality while keeping core experience clean and structured.',
+      description: 'Warm accent sidebar adding personality while keeping core experience structured.',
       bestFor: 'Designers, Marketers, Product',
     ),
     ResumeTemplate(
@@ -103,6 +162,7 @@ class ResumeTemplate {
       pageHint: '1 Page',
       description: 'Bold split header separating contact links from your role summary and key wins.',
       bestFor: 'Full-Stack, DevOps, AI/ML',
+      badge: 'Popular',
     ),
     ResumeTemplate(
       id: 'academic_cv',
@@ -163,6 +223,69 @@ class ResumeTemplate {
       pageHint: '1–2 Pages',
       description: 'Timeless monochrome executive bar engineered for enterprise and banking portals.',
       bestFor: 'Finance, HR, Enterprise IT',
+      badge: 'ATS Best',
+    ),
+    ResumeTemplate(
+      id: 'coral_pulse',
+      name: 'Coral Pulse',
+      category: 'Creative',
+      layout: TemplateLayout.sidebarRight,
+      primaryColor: Color(0xFFE11D48),
+      accentColor: Color(0xFFFB7185),
+      atsScore: 87,
+      pageHint: '1 Page',
+      description: 'Vibrant coral right-rail highlighting portfolio links, languages, and certifications.',
+      bestFor: 'Brand Design, Growth, Social Media',
+      badge: 'New',
+    ),
+    ResumeTemplate(
+      id: 'metro_timeline',
+      name: 'Metro Timeline',
+      category: 'Timeline',
+      layout: TemplateLayout.timeline,
+      primaryColor: Color(0xFF0F766E),
+      accentColor: Color(0xFF2DD4BF),
+      atsScore: 93,
+      pageHint: '1 Page',
+      description: 'Clean emerald journey nodes ideal for demonstrating steady promotions and projects.',
+      bestFor: 'Project Managers, Scrum, Devs',
+    ),
+    ResumeTemplate(
+      id: 'prestige_monogram',
+      name: 'Prestige Editorial',
+      category: 'Executive',
+      layout: TemplateLayout.editorial,
+      primaryColor: Color(0xFF78350F),
+      accentColor: Color(0xFFB45309),
+      atsScore: 95,
+      pageHint: '1–2 Pages',
+      description: 'Refined bronze-accent centered header designed for leadership and board-level roles.',
+      bestFor: 'Directors, VPs, Founders',
+    ),
+    ResumeTemplate(
+      id: 'slate_metrics',
+      name: 'Slate Metrics',
+      category: 'ATS Classic',
+      layout: TemplateLayout.compactGrid,
+      primaryColor: Color(0xFF374151),
+      accentColor: Color(0xFF6B7280),
+      atsScore: 98,
+      pageHint: '1 Page',
+      description: 'Sharp two-box highlight grid placing quantifiable KPIs above your experience history.',
+      bestFor: 'Sales, Operations, Finance, BI',
+      badge: 'ATS Best',
+    ),
+    ResumeTemplate(
+      id: 'oxford_scholar',
+      name: 'Oxford Scholar',
+      category: 'Academic',
+      layout: TemplateLayout.editorial,
+      primaryColor: Color(0xFF312E81),
+      accentColor: Color(0xFF4F46E5),
+      atsScore: 96,
+      pageHint: '2+ Pages',
+      description: 'Formal academic masthead organizing research grants, fellowships, and publications.',
+      bestFor: 'PhD, Postdocs, University Faculty',
     ),
   ];
 

@@ -5,7 +5,6 @@ import 'models/resume_template.dart';
 import 'screens/builder_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/templates_screen.dart';
@@ -108,17 +107,8 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     );
   }
 
-  void _handleOpenTemplates(BuildContext navContext) {
-    Navigator.of(navContext).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TemplatesScreen(
-          onTemplateSelected: (template) {
-            setState(() => _selectedTemplateId = template.id);
-          },
-          onStartEditing: () => setState(() => _selectedIndex = 1),
-        ),
-      ),
-    );
+  void _handleOpenTemplates(BuildContext _) {
+    setState(() => _selectedIndex = 2);
   }
 
   void _handleContinueAsGuest() {
@@ -174,7 +164,13 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
         isDarkMode: isDarkMode,
       ),
       const BuilderScreen(),
-      const HistoryScreen(),
+      TemplatesScreen(
+        embedded: true,
+        onTemplateSelected: (template) {
+          setState(() => _selectedTemplateId = template.id);
+        },
+        onStartEditing: () => setState(() => _selectedIndex = 1),
+      ),
       const GuideScreen(),
     ];
 
@@ -202,9 +198,9 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
                     label: 'Builder',
                   ),
                   NavigationDestination(
-                    icon: Icon(Icons.folder_outlined),
-                    selectedIcon: Icon(Icons.folder),
-                    label: 'Resumes',
+                    icon: Icon(Icons.layers_outlined),
+                    selectedIcon: Icon(Icons.layers),
+                    label: 'Templates',
                   ),
                   NavigationDestination(
                     icon: Icon(Icons.menu_book_outlined),

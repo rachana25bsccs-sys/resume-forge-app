@@ -24,6 +24,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
 
   final _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  String _sortBy = 'Featured';
   String _activeTemplateId = ResumeTemplate.catalog.first.id;
   String _query = '';
 
@@ -57,7 +58,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Selected "${template.name}" template.'),
+          content: Text('Selected "${template.name}" (${template.layoutLabel}).'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -91,7 +92,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${template.category} • ${template.pageHint}',
+                          '${template.category} • ${template.layoutLabel} • ${template.pageHint}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -118,7 +119,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
               ),
               const SizedBox(height: 16),
               Container(
-                height: 210,
+                height: 220,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
@@ -204,15 +205,23 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
 
   List<ResumeTemplate> _filteredTemplates() {
     final normalized = _query.trim().toLowerCase();
-    return ResumeTemplate.catalog.where((template) {
+    final items = ResumeTemplate.catalog.where((template) {
       final matchesCategory =
           _selectedCategory == 'All' || template.category == _selectedCategory;
       final matchesQuery = normalized.isEmpty ||
           template.name.toLowerCase().contains(normalized) ||
           template.bestFor.toLowerCase().contains(normalized) ||
-          template.category.toLowerCase().contains(normalized);
+          template.category.toLowerCase().contains(normalized) ||
+          template.layoutLabel.toLowerCase().contains(normalized);
       return matchesCategory && matchesQuery;
     }).toList();
+
+    if (_sortBy == 'Highest ATS') {
+      items.sort((a, b) => b.atsScore.compareTo(a.atsScore));
+    } else if (_sortBy == 'A–Z') {
+      items.sort((a, b) => a.name.compareTo(b.name));
+    }
+    return items;
   }
 
   @override
@@ -228,13 +237,14 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         _TemplatesBanner(
           totalCount: ResumeTemplate.catalog.length,
           activeName: activeTemplate.name,
+          layoutCount: TemplateLayout.values.length,
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _searchController,
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
-            hintText: 'Search by style or role (e.g. Tech, Minimal)',
+            hintText: 'Search by style, layout, or role',
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
@@ -274,7 +284,47 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
             },
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Text(
+              '${filtered.length} ${filtered.length == 1 ? 'design' : 'designs'}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            PopupMenuButton<String>(
+              initialValue: _sortBy,
+              onSelected: (value) => setState(() => _sortBy = value),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'Featured', child: Text('Featured order')),
+                PopupMenuItem(value: 'Highest ATS', child: Text('Highest ATS score')),
+                PopupMenuItem(value: 'A–Z', child: Text('Name (A–Z)')),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.sort_rounded, size: 16, color: colors.onSurfaceVariant),
+                    const SizedBox(width: 5),
+                    Text(
+                      _sortBy,
+                      style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         if (filtered.isEmpty)
           Card(
             margin: EdgeInsets.zero,
@@ -314,7 +364,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                   crossAxisCount: columns,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 0.72,
+                  childAspectRatio: 0.69,
                 ),
                 itemBuilder: (context, index) {
                   final template = filtered[index];
@@ -331,7 +381,15 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     );
 
     if (widget.embedded) {
-      return bodyContent;
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Templates',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        body: bodyContent,
+      );
     }
 
     return Scaffold(
@@ -350,10 +408,12 @@ class _TemplatesBanner extends StatelessWidget {
   const _TemplatesBanner({
     required this.totalCount,
     required this.activeName,
+    required this.layoutCount,
   });
 
   final int totalCount;
   final String activeName;
+  final int layoutCount;
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +451,7 @@ class _TemplatesBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$totalCount ATS-Friendly Templates',
+                  '$totalCount Designs • $layoutCount Layouts',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,
@@ -464,6 +524,26 @@ class _TemplateGridCard extends StatelessWidget {
                       ),
                       child: _TemplatePaperPreview(template: template),
                     ),
+                    if (template.badge.isNotEmpty && !isSelected)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: template.primaryColor,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            template.badge,
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (isSelected)
                       Positioned(
                         top: 6,
@@ -487,7 +567,17 @@ class _TemplateGridCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 1),
+              Text(
+                template.layoutLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 10.5,
+                ),
+              ),
+              const SizedBox(height: 4),
               Row(
                 children: [
                   Expanded(
@@ -539,60 +629,75 @@ class _TemplatePaperPreview extends StatelessWidget {
     final mid = Colors.blueGrey.shade200;
     final gap = large ? 8.0 : 5.0;
 
+    Widget buildSidebarRail() {
+      return Container(
+        width: large ? 74 : 34,
+        padding: EdgeInsets.all(large ? 8 : 4),
+        decoration: BoxDecoration(
+          color: p.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: large ? 24 : 13,
+              height: large ? 24 : 13,
+              decoration: BoxDecoration(color: p, shape: BoxShape.circle),
+            ),
+            SizedBox(height: gap),
+            Container(height: 3, width: double.infinity, color: p.withValues(alpha: 0.55)),
+            SizedBox(height: gap * 0.6),
+            Container(height: 3, width: double.infinity, color: mid),
+            SizedBox(height: gap * 0.5),
+            Container(height: 3, width: large ? 38 : 18, color: mid),
+            SizedBox(height: gap),
+            Container(height: 3, width: large ? 32 : 16, color: a.withValues(alpha: 0.6)),
+            SizedBox(height: gap * 0.5),
+            Container(height: 3, width: double.infinity, color: mid),
+          ],
+        ),
+      );
+    }
+
+    Widget buildMainColumn() {
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: large ? 12 : 7,
+              width: large ? 110 : 48,
+              decoration: BoxDecoration(color: p, borderRadius: BorderRadius.circular(3)),
+            ),
+            SizedBox(height: gap * 0.8),
+            Container(height: 4, width: double.infinity, color: soft),
+            SizedBox(height: gap * 0.5),
+            Container(height: 4, width: large ? 140 : 40, color: soft),
+            SizedBox(height: gap),
+            Container(height: 3, width: large ? 64 : 28, color: a.withValues(alpha: 0.5)),
+            SizedBox(height: gap * 0.6),
+            Container(height: 4, width: double.infinity, color: soft),
+            SizedBox(height: gap * 0.5),
+            Container(height: 4, width: large ? 120 : 42, color: soft),
+          ],
+        ),
+      );
+    }
+
     return switch (template.layout) {
       TemplateLayout.sidebarLeft => Row(
           children: [
-            Container(
-              width: large ? 74 : 34,
-              padding: EdgeInsets.all(large ? 8 : 4),
-              decoration: BoxDecoration(
-                color: p.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: large ? 24 : 13,
-                    height: large ? 24 : 13,
-                    decoration: BoxDecoration(color: p, shape: BoxShape.circle),
-                  ),
-                  SizedBox(height: gap),
-                  Container(height: 3, width: double.infinity, color: p.withValues(alpha: 0.55)),
-                  SizedBox(height: gap * 0.6),
-                  Container(height: 3, width: double.infinity, color: mid),
-                  SizedBox(height: gap * 0.5),
-                  Container(height: 3, width: large ? 38 : 18, color: mid),
-                  SizedBox(height: gap),
-                  Container(height: 3, width: large ? 32 : 16, color: a.withValues(alpha: 0.6)),
-                  SizedBox(height: gap * 0.5),
-                  Container(height: 3, width: double.infinity, color: mid),
-                ],
-              ),
-            ),
+            buildSidebarRail(),
             SizedBox(width: large ? 12 : 7),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    height: large ? 12 : 7,
-                    width: large ? 110 : 48,
-                    decoration: BoxDecoration(color: p, borderRadius: BorderRadius.circular(3)),
-                  ),
-                  SizedBox(height: gap * 0.8),
-                  Container(height: 4, width: double.infinity, color: soft),
-                  SizedBox(height: gap * 0.5),
-                  Container(height: 4, width: large ? 140 : 40, color: soft),
-                  SizedBox(height: gap),
-                  Container(height: 3, width: large ? 64 : 28, color: a.withValues(alpha: 0.5)),
-                  SizedBox(height: gap * 0.6),
-                  Container(height: 4, width: double.infinity, color: soft),
-                  SizedBox(height: gap * 0.5),
-                  Container(height: 4, width: large ? 120 : 42, color: soft),
-                ],
-              ),
-            ),
+            buildMainColumn(),
+          ],
+        ),
+      TemplateLayout.sidebarRight => Row(
+          children: [
+            buildMainColumn(),
+            SizedBox(width: large ? 12 : 7),
+            buildSidebarRail(),
           ],
         ),
       TemplateLayout.splitHeader => Column(
@@ -675,6 +780,63 @@ class _TemplatePaperPreview extends StatelessWidget {
             SizedBox(height: gap * 0.5),
             Container(height: 4, width: large ? 150 : 60, color: soft),
             SizedBox(height: gap * 0.8),
+            Container(height: 4, width: double.infinity, color: soft),
+          ],
+        ),
+      TemplateLayout.timeline => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(height: large ? 11 : 7, width: large ? 120 : 52, decoration: BoxDecoration(color: p, borderRadius: BorderRadius.circular(3))),
+            SizedBox(height: gap * 0.9),
+            for (var i = 0; i < 3; i++) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        width: large ? 10 : 6,
+                        height: large ? 10 : 6,
+                        decoration: BoxDecoration(color: i == 0 ? p : a, shape: BoxShape.circle),
+                      ),
+                      if (i < 2)
+                        Container(width: 1.5, height: large ? 24 : 12, color: a.withValues(alpha: 0.45)),
+                    ],
+                  ),
+                  SizedBox(width: large ? 10 : 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(height: large ? 5 : 3.5, width: large ? 96 : 42, color: p.withValues(alpha: 0.7)),
+                        const SizedBox(height: 3),
+                        Container(height: large ? 4 : 3, width: double.infinity, color: soft),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: large ? 4 : 2),
+            ],
+          ],
+        ),
+      TemplateLayout.editorial => Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(height: large ? 11 : 7, width: large ? 126 : 56, decoration: BoxDecoration(color: p, borderRadius: BorderRadius.circular(2))),
+            SizedBox(height: gap * 0.4),
+            Container(height: 3, width: large ? 78 : 36, color: mid),
+            SizedBox(height: gap * 0.7),
+            Container(height: 1.5, width: double.infinity, color: p.withValues(alpha: 0.55)),
+            SizedBox(height: gap * 0.7),
+            Container(height: 3, width: large ? 54 : 24, color: a),
+            SizedBox(height: gap * 0.6),
+            Container(height: 4, width: double.infinity, color: soft),
+            SizedBox(height: gap * 0.4),
+            Container(height: 4, width: large ? 150 : 60, color: soft),
+            SizedBox(height: gap * 0.8),
+            Container(height: 1, width: double.infinity, color: mid),
+            SizedBox(height: gap * 0.6),
             Container(height: 4, width: double.infinity, color: soft),
           ],
         ),
