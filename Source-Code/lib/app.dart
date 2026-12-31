@@ -6,6 +6,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/signup_screen.dart';
 import 'theme/app_theme.dart';
 
 class ResumeForgeApp extends StatefulWidget {
@@ -19,6 +20,7 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
   static const _prefSignedIn = 'rf_signed_in';
   static const _prefUserName = 'rf_user_name';
   static const _prefUserEmail = 'rf_user_email';
+  static const _prefUserRole = 'rf_user_role';
 
   ThemeMode _themeMode = ThemeMode.system;
   int _selectedIndex = 0;
@@ -46,16 +48,23 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     required String name,
     required String email,
     required bool rememberMe,
+    String role = '',
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (rememberMe) {
       await prefs.setBool(_prefSignedIn, true);
       await prefs.setString(_prefUserName, name);
       await prefs.setString(_prefUserEmail, email);
+      if (role.isNotEmpty) {
+        await prefs.setString(_prefUserRole, role);
+      } else {
+        await prefs.remove(_prefUserRole);
+      }
     } else {
       await prefs.remove(_prefSignedIn);
       await prefs.remove(_prefUserName);
       await prefs.remove(_prefUserEmail);
+      await prefs.remove(_prefUserRole);
     }
 
     if (!mounted) return;
@@ -64,6 +73,29 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
       _userName = name;
       _selectedIndex = 0;
     });
+  }
+
+  void _handleOpenSignUp(BuildContext navContext) {
+    Navigator.of(navContext).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SignupScreen(
+          onAccountCreated: ({
+            required String name,
+            required String email,
+            required String role,
+          }) {
+            _handleAuthenticated(
+              name: name,
+              email: email,
+              rememberMe: true,
+              role: role,
+            );
+          },
+          onContinueAsGuest: _handleContinueAsGuest,
+          onToggleTheme: () => _toggleTheme(context),
+        ),
+      ),
+    );
   }
 
   void _handleContinueAsGuest() {
@@ -79,6 +111,7 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     await prefs.remove(_prefSignedIn);
     await prefs.remove(_prefUserName);
     await prefs.remove(_prefUserEmail);
+    await prefs.remove(_prefUserRole);
 
     if (!mounted) return;
     setState(() {
@@ -157,6 +190,7 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
             )
           : LoginScreen(
               onAuthenticated: _handleAuthenticated,
+              onOpenSignUp: _handleOpenSignUp,
               onContinueAsGuest: _handleContinueAsGuest,
               onToggleTheme: () => _toggleTheme(context),
               isDarkMode: isDarkMode,

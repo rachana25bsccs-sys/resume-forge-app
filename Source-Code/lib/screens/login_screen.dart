@@ -4,6 +4,7 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.onAuthenticated,
+    required this.onOpenSignUp,
     required this.onContinueAsGuest,
     required this.onToggleTheme,
     required this.isDarkMode,
@@ -14,6 +15,7 @@ class LoginScreen extends StatefulWidget {
     required String email,
     required bool rememberMe,
   }) onAuthenticated;
+  final ValueChanged<BuildContext> onOpenSignUp;
   final VoidCallback onContinueAsGuest;
   final VoidCallback onToggleTheme;
   final bool isDarkMode;
@@ -24,18 +26,15 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isSignUp = false;
   bool _obscurePassword = true;
   bool _rememberMe = true;
   bool _isSubmitting = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -60,9 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     final email = _emailController.text.trim();
-    final name = _isSignUp && _nameController.text.trim().isNotEmpty
-        ? _nameController.text.trim()
-        : _deriveNameFromEmail(email);
+    final name = _deriveNameFromEmail(email);
 
     setState(() => _isSubmitting = false);
     widget.onAuthenticated(
@@ -202,9 +199,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          _isSignUp ? 'Create your account' : 'Welcome back',
-                          style: const TextStyle(
+                        const Text(
+                          'Welcome back',
+                          style: TextStyle(
                             color: Colors.white,
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -213,9 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _isSignUp
-                              ? 'Start crafting ATS-ready resumes right on your device.'
-                              : 'Sign in to continue editing your saved resume drafts.',
+                          'Sign in to continue editing your saved resume drafts.',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
                             fontSize: 13.5,
@@ -235,49 +230,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            SegmentedButton<bool>(
-                              showSelectedIcon: false,
-                              segments: const [
-                                ButtonSegment<bool>(
-                                  value: false,
-                                  label: Text('Sign in'),
-                                  icon: Icon(Icons.login, size: 17),
-                                ),
-                                ButtonSegment<bool>(
-                                  value: true,
-                                  label: Text('Sign up'),
-                                  icon: Icon(Icons.person_add_outlined, size: 17),
-                                ),
-                              ],
-                              selected: {_isSignUp},
-                              onSelectionChanged: (selection) {
-                                setState(() => _isSignUp = selection.first);
-                              },
-                            ),
-                            const SizedBox(height: 18),
-                            if (_isSignUp) ...[
-                              TextFormField(
-                                controller: _nameController,
-                                textInputAction: TextInputAction.next,
-                                textCapitalization: TextCapitalization.words,
-                                decoration: InputDecoration(
-                                  labelText: 'Full name',
-                                  hintText: 'e.g. Aarav Kumar',
-                                  prefixIcon: const Icon(Icons.person_outline),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (!_isSignUp) return null;
-                                  if (value == null || value.trim().length < 2) {
-                                    return 'Enter your full name';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 14),
-                            ],
                             TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
@@ -392,9 +344,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                       height: 20,
                                       child: CircularProgressIndicator(strokeWidth: 2.2),
                                     )
-                                  : Text(
-                                      _isSignUp ? 'Create account' : 'Sign in',
-                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                  : const Text(
+                                      'Sign in',
+                                      style: TextStyle(fontWeight: FontWeight.w700),
                                     ),
                             ),
                             const SizedBox(height: 10),
@@ -454,7 +406,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account?",
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => widget.onOpenSignUp(context),
+                        child: const Text('Sign up'),
+                      ),
+                    ],
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
