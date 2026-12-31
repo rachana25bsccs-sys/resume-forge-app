@@ -11,22 +11,6 @@ import '../models/resume_template.dart';
 import '../models/skill_entry.dart';
 import 'ats_checker_screen.dart';
 
-class _AtsCheckItem {
-  const _AtsCheckItem({
-    required this.title,
-    required this.detail,
-    required this.passed,
-    required this.points,
-    required this.maxPoints,
-  });
-
-  final String title;
-  final String detail;
-  final bool passed;
-  final int points;
-  final int maxPoints;
-}
-
 class PreviewScreen extends StatefulWidget {
   const PreviewScreen({
     super.key,
@@ -56,26 +40,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
   static const _prefProjects = 'rf_project_entries';
   static const _prefTemplate = 'rf_selected_template_id';
 
-  static const _sampleJds = <String, String>{
-    'Flutter Dev':
-        'Seeking a Flutter Developer proficient in Dart, State Management, REST APIs, Firebase, Git, UI/UX, Unit Testing, and Agile delivery to build scalable cross-platform mobile apps.',
-    'Full-Stack':
-        'Looking for a Full-Stack Engineer skilled in JavaScript, TypeScript, React, Node.js, SQL, PostgreSQL, Docker, REST APIs, Git, and CI/CD pipelines.',
-    'Data Analyst':
-        'Hiring a Data Analyst experienced in Python, SQL, Excel, Power BI, Tableau, Data Visualization, Statistics, ETL, and Communication.',
-  };
-
-  static const _stopWords = <String>{
-    'a', 'an', 'the', 'and', 'or', 'for', 'to', 'in', 'of', 'with', 'on', 'at',
-    'by', 'from', 'as', 'is', 'are', 'be', 'will', 'we', 'you', 'our', 'your',
-    'seeking', 'looking', 'hiring', 'role', 'position', 'candidate', 'experience',
-    'proficient', 'skilled', 'experienced', 'strong', 'ability', 'build', 'work',
-    'working', 'team', 'using', 'into', 'this', 'that', 'have', 'has', 'scalable',
-    'apps', 'delivery', 'who', 'can', 'good', 'great', 'must', 'should', 'years',
-  };
-
-  final _jdController = TextEditingController();
-
   bool _isLoading = true;
   int _subTab = 0;
   String _name = '';
@@ -87,9 +51,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
   List<SkillEntry> _skills = [];
   List<ExperienceEntry> _experience = [];
   List<ProjectEntry> _projects = [];
-
-  List<String> _matchedKeywords = [];
-  List<String> _missingKeywords = [];
 
   @override
   void initState() {
@@ -107,12 +68,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
     if (widget.initialSubTab != oldWidget.initialSubTab) {
       setState(() => _subTab = widget.initialSubTab);
     }
-  }
-
-  @override
-  void dispose() {
-    _jdController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadResumeData() async {
@@ -141,10 +96,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
       _projects = projects;
       _isLoading = false;
     });
-
-    if (_jdController.text.trim().isNotEmpty) {
-      _runKeywordMatch(_jdController.text);
-    }
   }
 
   List<T> _decodeList<T>(String? raw, T Function(Map<String, dynamic>) fromJson) {
@@ -165,167 +116,29 @@ class _PreviewScreenState extends State<PreviewScreen> {
     widget.onTemplateChanged?.call(template);
   }
 
-  String _resumeCorpus() {
-    final buf = StringBuffer()
-      ..writeln(_name)
-      ..writeln(_role)
-      ..writeln(_objective);
-    for (final s in _skills) {
-      buf.writeln('${s.name} ${s.category}');
-    }
-    for (final e in _education) {
-      buf.writeln('${e.degree} ${e.fieldOfStudy} ${e.institution} ${e.highlights}');
-    }
-    for (final x in _experience) {
-      buf.writeln('${x.jobTitle} ${x.company} ${x.achievements}');
-    }
-    for (final p in _projects) {
-      buf.writeln('${p.title} ${p.role} ${p.techStack.join(' ')} ${p.highlights}');
-    }
-    return buf.toString().toLowerCase();
-  }
-
-  void _runKeywordMatch(String jdText) {
-    final cleaned = jdText
-        .replaceAll(RegExp(r'[^a-zA-Z0-9+#./\-\s]'), ' ')
-        .split(RegExp(r'\s+'))
-        .map((w) => w.trim().replaceAll(RegExp(r'^[.\-/]+|[.\-/]+$'), ''))
-        .where((w) => w.length >= 2 && !_stopWords.contains(w.toLowerCase()))
-        .toList();
-
-    final seen = <String>{};
-    final keywords = <String>[];
-    for (final word in cleaned) {
-      final lower = word.toLowerCase();
-      if (seen.add(lower)) {
-        keywords.add(word);
-      }
-      if (keywords.length >= 18) break;
-    }
-
-    final corpus = _resumeCorpus();
-    final matched = <String>[];
-    final missing = <String>[];
-    for (final kw in keywords) {
-      if (corpus.contains(kw.toLowerCase())) {
-        matched.add(kw);
-      } else {
-        missing.add(kw);
-      }
-    }
-
-    setState(() {
-      _matchedKeywords = matched;
-      _missingKeywords = missing;
-    });
-  }
-
-  Future<void> _addMissingToSkills(List<String> toAdd) async {
-    if (toAdd.isEmpty) return;
-    final prefs = await SharedPreferences.getInstance();
-    final existingLower = _skills.map((s) => s.name.trim().toLowerCase()).toSet();
-    final updated = List<SkillEntry>.from(_skills);
-    var addedCount = 0;
-
-    for (final kw in toAdd) {
-      if (existingLower.add(kw.toLowerCase())) {
-        updated.insert(
-          0,
-          SkillEntry(
-            id: '${DateTime.now().microsecondsSinceEpoch}_$addedCount',
-            name: kw,
-            category: 'Technical',
-            proficiency: 3,
-          ),
-        );
-        addedCount++;
-      }
-    }
-
-    await prefs.setString(_prefSkills, jsonEncode(updated.map((s) => s.toJson()).toList()));
-    if (!mounted) return;
-    setState(() => _skills = updated);
-    _runKeywordMatch(_jdController.text);
-    _showSnack('Added $addedCount keyword${addedCount == 1 ? '' : 's'} to Skills.');
-  }
-
-  List<_AtsCheckItem> _computeAtsChecks() {
-    final hasIdentity = _name.trim().isNotEmpty && _name != 'Guest';
+  int _computeQuickAtsScore() {
+    var score = 0;
+    if (_name.trim().isNotEmpty && _name != 'Guest') score += 10;
     final objWords = _objective.trim().isEmpty
         ? 0
         : _objective.trim().split(RegExp(r'\s+')).length;
-    final goodObjective = objWords >= 15 && objWords <= 75;
-    final hasEducation = _education.isNotEmpty;
-    final hasEnoughSkills = _skills.length >= 5;
-    final hasExperience = _experience.isNotEmpty;
-    final hasActionMetrics = _experience.any(
-          (e) => RegExp(r'\d+|built|led|improved|designed|automated', caseSensitive: false)
-              .hasMatch(e.achievements),
-        ) ||
-        _projects.any(
-          (p) => RegExp(r'\d+|built|led|improved|designed|automated', caseSensitive: false)
-              .hasMatch(p.highlights),
-        );
-    final hasProjects = _projects.isNotEmpty;
-
-    return [
-      _AtsCheckItem(
-        title: 'Profile & contact header',
-        detail: hasIdentity ? 'Name & contact present' : 'Sign in with your name & email',
-        passed: hasIdentity,
-        points: hasIdentity ? 10 : 0,
-        maxPoints: 10,
-      ),
-      _AtsCheckItem(
-        title: 'Tailored career objective',
-        detail: goodObjective
-            ? '$objWords words (ideal 15–75)'
-            : objWords == 0
-                ? 'Generate an objective in Builder'
-                : '$objWords words (aim for 15–75)',
-        passed: goodObjective,
-        points: goodObjective ? 15 : (objWords > 0 ? 8 : 0),
-        maxPoints: 15,
-      ),
-      _AtsCheckItem(
-        title: 'Education history',
-        detail: hasEducation
-            ? '${_education.length} qualification${_education.length == 1 ? '' : 's'} listed'
-            : 'Add at least 1 degree or qualification',
-        passed: hasEducation,
-        points: hasEducation ? 15 : 0,
-        maxPoints: 15,
-      ),
-      _AtsCheckItem(
-        title: 'Relevant skills (5+ recommended)',
-        detail: hasEnoughSkills
-            ? '${_skills.length} skills indexed for ATS'
-            : '${_skills.length}/5 skills added',
-        passed: hasEnoughSkills,
-        points: (_skills.length * 4).clamp(0, 20),
-        maxPoints: 20,
-      ),
-      _AtsCheckItem(
-        title: 'Experience & measurable impact',
-        detail: hasExperience && hasActionMetrics
-            ? 'Action verbs & metrics detected'
-            : hasExperience
-                ? 'Add numbers or action verbs to bullets'
-                : 'Add internships, jobs, or freelance work',
-        passed: hasExperience && hasActionMetrics,
-        points: (hasExperience ? 15 : 0) + (hasActionMetrics ? 10 : 0),
-        maxPoints: 25,
-      ),
-      _AtsCheckItem(
-        title: 'Featured projects',
-        detail: hasProjects
-            ? '${_projects.length} project${_projects.length == 1 ? '' : 's'} with tech stack'
-            : 'Add at least 1 project to stand out',
-        passed: hasProjects,
-        points: hasProjects ? 15 : 0,
-        maxPoints: 15,
-      ),
-    ];
+    if (objWords >= 15 && objWords <= 75) {
+      score += 15;
+    } else if (objWords > 0) {
+      score += 8;
+    }
+    if (_education.isNotEmpty) score += 15;
+    score += (_skills.length * 4).clamp(0, 20);
+    if (_experience.isNotEmpty) {
+      score += 15;
+      final hasMetrics = _experience.any(
+        (e) => RegExp(r'\d+|built|led|improved|designed|automated', caseSensitive: false)
+            .hasMatch(e.achievements),
+      );
+      if (hasMetrics) score += 10;
+    }
+    if (_projects.isNotEmpty) score += 15;
+    return score;
   }
 
   Future<void> _copyPlainTextResume() async {
@@ -394,8 +207,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final activeTemplate = ResumeTemplate.byId(_templateId);
-    final atsChecks = _computeAtsChecks();
-    final atsScore = atsChecks.fold<int>(0, (sum, item) => sum + item.points);
+    final atsScore = _computeQuickAtsScore();
 
     return Scaffold(
       appBar: AppBar(
@@ -547,308 +359,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
       ],
     );
   }
-
-  Widget _buildAtsTab(
-    int atsScore,
-    List<_AtsCheckItem> checks,
-    ResumeTemplate activeTemplate,
-    ThemeData theme,
-    ColorScheme colors,
-  ) {
-    final scoreColor = atsScore >= 80
-        ? const Color(0xFF0F766E)
-        : atsScore >= 55
-            ? const Color(0xFFD97706)
-            : const Color(0xFFDC2626);
-    final scoreLabel = atsScore >= 80
-        ? 'ATS Ready'
-        : atsScore >= 55
-            ? 'Good Progress'
-            : 'Needs Content';
-
-    final totalKw = _matchedKeywords.length + _missingKeywords.length;
-    final kwPercent = totalKw == 0 ? 0 : ((_matchedKeywords.length / totalKw) * 100).round();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF172554), Color(0xFF1E40AF), Color(0xFF0F766E)],
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 66,
-                height: 66,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 2.5),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '$atsScore%',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ATS Readiness: $scoreLabel',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Template "${activeTemplate.name}" (${activeTemplate.atsScore}% parser score)',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.checklist_rounded, color: scoreColor, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'ATS Audit Checklist',
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                for (final item in checks) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        item.passed ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                        size: 18,
-                        color: item.passed ? const Color(0xFF0F766E) : const Color(0xFFD97706),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              item.detail,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${item.points}/${item.maxPoints}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: item.passed ? const Color(0xFF0F766E) : colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.manage_search_rounded, color: colors.primary, size: 21),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Job Description Keyword Match',
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final entry in _sampleJds.entries)
-                      ActionChip(
-                        label: Text('Sample: ${entry.key}'),
-                        onPressed: () {
-                          _jdController.text = entry.value;
-                          _runKeywordMatch(entry.value);
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _jdController,
-                  minLines: 3,
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    hintText: 'Paste a job description here to compare keywords...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                FilledButton.icon(
-                  onPressed: () => _runKeywordMatch(_jdController.text),
-                  icon: const Icon(Icons.analytics_outlined, size: 18),
-                  label: const Text('Match keywords'),
-                ),
-                if (totalKw > 0) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Keyword match: $kwPercent%',
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        '${_matchedKeywords.length}/$totalKw matched',
-                        style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: totalKw == 0 ? 0 : _matchedKeywords.length / totalKw,
-                      minHeight: 7,
-                      backgroundColor: colors.surfaceContainerHighest,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        kwPercent >= 65 ? const Color(0xFF0F766E) : const Color(0xFFD97706),
-                      ),
-                    ),
-                  ),
-                  if (_matchedKeywords.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      'Matched (${_matchedKeywords.length})',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: const Color(0xFF0F766E),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final kw in _matchedKeywords)
-                          Chip(
-                            visualDensity: VisualDensity.compact,
-                            backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.12),
-                            side: BorderSide.none,
-                            label: Text(
-                              '✓ $kw',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F766E),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (_missingKeywords.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Missing (${_missingKeywords.length})',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: const Color(0xFFD97706),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _addMissingToSkills(_missingKeywords.take(5).toList()),
-                          icon: const Icon(Icons.add_rounded, size: 16),
-                          label: const Text('Add top 5 to Skills'),
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final kw in _missingKeywords)
-                          ActionChip(
-                            visualDensity: VisualDensity.compact,
-                            backgroundColor: const Color(0xFFD97706).withValues(alpha: 0.12),
-                            side: BorderSide.none,
-                            label: Text(
-                              '+ $kw',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFFD97706),
-                              ),
-                            ),
-                            onPressed: () => _addMissingToSkills([kw]),
-                          ),
-                      ],
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 class _ResumePaperSheet extends StatelessWidget {
   const _ResumePaperSheet({
