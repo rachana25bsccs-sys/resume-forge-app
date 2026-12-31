@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'screens/calculator_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/education_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
@@ -147,7 +147,7 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
         userName: _userName,
         isDarkMode: isDarkMode,
       ),
-      const CalculatorScreen(),
+      const EducationScreen(),
       const HistoryScreen(),
       const GuideScreen(),
     ];
