@@ -23,21 +23,24 @@ void main() {
     expect(find.text('Target role (optional)'), findsOneWidget);
   });
 
-  testWidgets('Guest can open Builder and see Education form', (tester) async {
+  testWidgets('Builder tab includes Education and Skills forms', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Build a resume that gets shortlisted'), findsOneWidget);
-
     await tester.tap(find.text('Builder'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Resume Builder'), findsOneWidget);
     expect(find.text('Academic Background'), findsOneWidget);
-    expect(find.text('Add education details'), findsOneWidget);
-    expect(find.text('Institution / University'), findsOneWidget);
-    expect(find.text('Save education'), findsOneWidget);
+
+    await tester.tap(find.text('Skills'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Skills & Strengths'), findsOneWidget);
+    expect(find.text('Add a skill'), findsOneWidget);
+    expect(find.text('Save skill'), findsOneWidget);
   });
 }

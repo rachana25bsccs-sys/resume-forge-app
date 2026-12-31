@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/education_entry.dart';
 
 class EducationScreen extends StatefulWidget {
-  const EducationScreen({super.key});
+  const EducationScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<EducationScreen> createState() => _EducationScreenState();
@@ -252,30 +254,12 @@ class _EducationScreenState extends State<EducationScreen> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Education',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          if (!_showForm)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: FilledButton.tonalIcon(
-                onPressed: _startAdd,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add'),
-              ),
-            ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-              children: [
-                _EducationHeaderBanner(entryCount: _entries.length),
+    final bodyContent = _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              _EducationHeaderBanner(entryCount: _entries.length),
                 const SizedBox(height: 16),
                 if (_showForm) ...[
                   Card(
@@ -631,7 +615,31 @@ class _EducationScreenState extends State<EducationScreen> {
                     const SizedBox(height: 10),
                   ],
               ],
+            );
+
+    if (widget.embedded) {
+      return bodyContent;
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Education',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          if (!_showForm)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.tonalIcon(
+                onPressed: _startAdd,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add'),
+              ),
             ),
+        ],
+      ),
+      body: bodyContent,
     );
   }
 }
