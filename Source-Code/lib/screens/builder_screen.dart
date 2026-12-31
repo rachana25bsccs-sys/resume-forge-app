@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'education_screen.dart';
+import 'experience_screen.dart';
 import 'skills_screen.dart';
 
 class BuilderScreen extends StatelessWidget {
@@ -11,7 +12,7 @@ class BuilderScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text(
@@ -31,6 +32,10 @@ class BuilderScreen extends StatelessWidget {
                 icon: Icon(Icons.bolt_outlined, size: 20),
                 text: 'Skills',
               ),
+              Tab(
+                icon: Icon(Icons.work_outline, size: 20),
+                text: 'Experience',
+              ),
             ],
           ),
         ),
@@ -38,6 +43,7 @@ class BuilderScreen extends StatelessWidget {
           children: [
             EducationScreen(embedded: true),
             SkillsScreen(embedded: true),
+            ExperienceScreen(embedded: true),
           ],
         ),
       ),
