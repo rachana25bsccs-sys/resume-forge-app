@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "Resume Forge",
+    "short_name": "Resume Forge",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Offline-first ATS resume builder, previewer, and PDF exporter.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
