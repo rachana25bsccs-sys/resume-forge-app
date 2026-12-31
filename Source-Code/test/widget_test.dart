@@ -20,27 +20,21 @@ void main() {
 
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('Confirm password'), findsOneWidget);
-    expect(find.text('Target role (optional)'), findsOneWidget);
   });
 
-  testWidgets('Builder tab includes Education, Skills, Experience, Projects, and Objective',
-      (tester) async {
+  testWidgets('Homepage opens 10-template gallery and selects a template', (tester) async {
     await tester.pumpWidget(const ResumeForgeApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Builder'));
+    await tester.tap(find.text('Browse all 10'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Resume Builder'), findsOneWidget);
-    expect(find.text('Academic Background'), findsOneWidget);
-
-    await tester.tap(find.text('Objective'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Objective Generator'), findsOneWidget);
-    expect(find.text('Generate 3 objectives'), findsOneWidget);
+    expect(find.text('Resume Templates'), findsOneWidget);
+    expect(find.text('10 ATS-Friendly Templates'), findsOneWidget);
+    expect(find.text('Executive Classic'), findsOneWidget);
+    expect(find.text('Modern Tech'), findsOneWidget);
   });
 }

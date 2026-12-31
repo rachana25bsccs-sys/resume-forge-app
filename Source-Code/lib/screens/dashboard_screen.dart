@@ -42,16 +42,22 @@ class DashboardScreen extends StatelessWidget {
     required this.onOpenGuide,
     required this.onToggleTheme,
     required this.isDarkMode,
+    this.onOpenTemplates,
     this.onSignOut,
     this.userName,
+    this.activeTemplateName = 'Executive Classic',
+    this.templateCount = 10,
   });
 
   final VoidCallback onCreateResume;
   final VoidCallback onOpenResumes;
   final VoidCallback onOpenGuide;
   final VoidCallback onToggleTheme;
+  final ValueChanged<BuildContext>? onOpenTemplates;
   final VoidCallback? onSignOut;
   final String? userName;
+  final String activeTemplateName;
+  final int templateCount;
   final bool isDarkMode;
 
   static const _templates = <_TemplatePreview>[
@@ -133,13 +139,19 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 18),
           _HeroCard(
             onCreateResume: onCreateResume,
-            onBrowseTemplates: () => _showComingSoon(context, 'Template gallery'),
+            onBrowseTemplates: () {
+              if (onOpenTemplates != null) {
+                onOpenTemplates!(context);
+              } else {
+                _showComingSoon(context, 'Template gallery');
+              }
+            },
           ),
           const SizedBox(height: 18),
-          const _StatsRow(
+          _StatsRow(
             savedCount: '2',
             avgAts: '85%',
-            templateCount: '4',
+            templateCount: '$templateCount',
           ),
           const SizedBox(height: 24),
           Text(
@@ -150,7 +162,13 @@ class DashboardScreen extends StatelessWidget {
           _QuickActionsGrid(
             onNewResume: onCreateResume,
             onAtsCheck: () => _showComingSoon(context, 'ATS readiness check'),
-            onTemplates: () => _showComingSoon(context, 'Full template picker'),
+            onTemplates: () {
+              if (onOpenTemplates != null) {
+                onOpenTemplates!(context);
+              } else {
+                _showComingSoon(context, 'Full template picker');
+              }
+            },
             onExportPdf: () => _showComingSoon(context, 'PDF export'),
           ),
           const SizedBox(height: 26),
@@ -162,8 +180,14 @@ class DashboardScreen extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               TextButton(
-                onPressed: onCreateResume,
-                child: const Text('Use one'),
+                onPressed: () {
+                  if (onOpenTemplates != null) {
+                    onOpenTemplates!(context);
+                  } else {
+                    onCreateResume();
+                  }
+                },
+                child: Text('Browse all $templateCount'),
               ),
             ],
           ),

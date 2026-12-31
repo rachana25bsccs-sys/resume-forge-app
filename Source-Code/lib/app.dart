@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'models/resume_template.dart';
 import 'screens/builder_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/guide_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
+import 'screens/templates_screen.dart';
 import 'theme/app_theme.dart';
 
 class ResumeForgeApp extends StatefulWidget {
@@ -21,11 +23,13 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
   static const _prefUserName = 'rf_user_name';
   static const _prefUserEmail = 'rf_user_email';
   static const _prefUserRole = 'rf_user_role';
+  static const _prefSelectedTemplate = 'rf_selected_template_id';
 
   ThemeMode _themeMode = ThemeMode.system;
   int _selectedIndex = 0;
   bool _isAuthenticated = false;
   String? _userName;
+  String _selectedTemplateId = ResumeTemplate.catalog.first.id;
 
   @override
   void initState() {
@@ -36,11 +40,17 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
   Future<void> _restoreSession() async {
     final prefs = await SharedPreferences.getInstance();
     final signedIn = prefs.getBool(_prefSignedIn) ?? false;
-    if (!mounted || !signedIn) return;
+    final templateId = prefs.getString(_prefSelectedTemplate);
+    if (!mounted) return;
 
     setState(() {
-      _isAuthenticated = true;
-      _userName = prefs.getString(_prefUserName);
+      if (templateId != null && templateId.isNotEmpty) {
+        _selectedTemplateId = templateId;
+      }
+      if (signedIn) {
+        _isAuthenticated = true;
+        _userName = prefs.getString(_prefUserName);
+      }
     });
   }
 
@@ -98,6 +108,19 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
     );
   }
 
+  void _handleOpenTemplates(BuildContext navContext) {
+    Navigator.of(navContext).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TemplatesScreen(
+          onTemplateSelected: (template) {
+            setState(() => _selectedTemplateId = template.id);
+          },
+          onStartEditing: () => setState(() => _selectedIndex = 1),
+        ),
+      ),
+    );
+  }
+
   void _handleContinueAsGuest() {
     setState(() {
       _isAuthenticated = true;
@@ -142,9 +165,12 @@ class _ResumeForgeAppState extends State<ResumeForgeApp> {
         onCreateResume: () => setState(() => _selectedIndex = 1),
         onOpenResumes: () => setState(() => _selectedIndex = 2),
         onOpenGuide: () => setState(() => _selectedIndex = 3),
+        onOpenTemplates: _handleOpenTemplates,
         onToggleTheme: () => _toggleTheme(context),
         onSignOut: _handleSignOut,
         userName: _userName,
+        activeTemplateName: ResumeTemplate.byId(_selectedTemplateId).name,
+        templateCount: ResumeTemplate.catalog.length,
         isDarkMode: isDarkMode,
       ),
       const BuilderScreen(),
